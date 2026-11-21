@@ -150,6 +150,8 @@ def recommendation_records(mod, countries):
                 versions[tag] = min(versions.get(tag, version), version)
     # The atlas uses this fallback when Volhynia has no recorded recommendation version.
     versions.setdefault('VOL', '1.000')
+    # Knights Templar joined after the 1.310 recommendation index.
+    versions['KTP'] = '1.311'
 
     # These dated changelog entries are absent from its recommendation index.
     milestones = {
