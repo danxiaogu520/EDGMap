@@ -20,6 +20,7 @@ const copy = {
     background: '背景介绍', detailedBackground: '详细背景', closeBackground: '关闭详细背景',
     loadingBackground: '正在翻阅设定…', backgroundError: '未能读取设定原文，请关闭窗口后重试。',
     recommendation: (version) => '于 ' + version + ' 版本加入推荐国',
+    publicTesting: '⚠公开测试中',
     recommendationTesting: (version) => '推荐国 · ' + version + ' 版开放测试',
     recommendationContent: (version) => '推荐国 · ' + version + ' 版有内容记录',
     recommendationUnknown: '推荐国 · 加入版本待考',
@@ -37,6 +38,7 @@ const copy = {
     background: 'Background', detailedBackground: 'Detailed Background', closeBackground: 'Close detailed background',
     loadingBackground: 'Loading the setting guide…', backgroundError: 'Could not load the setting guide. Close this window and try again.',
     notRecommended: 'Not Recommended', recommendation: (version) => 'Recommended since ' + version,
+    publicTesting: '⚠ Public testing in progress',
     recommendationTesting: (version) => 'Recommended · Testing opened in ' + version,
     recommendationContent: (version) => 'Recommended · Content noted in ' + version,
     recommendationUnknown: 'Recommended · Version unconfirmed',
@@ -442,8 +444,8 @@ function renderRuler(ruler) {
 function recommendationText(record, words) {
   if (!record) return words.notRecommended;
   if (typeof record === 'string') return words.recommendation(record);
+  if (record.kind === 'testing') return record.version ? words.recommendationTesting(record.version) : words.publicTesting;
   if (!record.version) return words.recommendationUnknown;
-  if (record.kind === 'testing') return words.recommendationTesting(record.version);
   if (record.kind === 'content') return words.recommendationContent(record.version);
   return words.recommendation(record.version);
 }
@@ -527,10 +529,14 @@ function selectCountry(country) {
     flag.hidden = !country.flag;
     if (country.flag) flag.src = 'data/flags/' + country.tag + '.webp?v=shield';
     const recommended = Boolean(country.recommended);
+    const testing = country.recommended?.kind === 'testing' && !country.recommended.version;
     const recommendation = byId('recommendation');
-    recommendation.classList.toggle('is-recommended', recommended);
+    recommendation.classList.toggle('is-testing', testing);
+    recommendation.classList.toggle('is-recommended', recommended && !testing);
     recommendation.classList.toggle('is-unrecommended', !recommended);
-    byId('recommendation-icon').src = 'data/panel/' + (recommended ? 'yes' : 'no') + '.webp';
+    const icon = byId('recommendation-icon');
+    icon.hidden = testing;
+    if (!testing) icon.src = 'data/panel/' + (recommended ? 'yes' : 'no') + '.webp';
     byId('recommendation-text').textContent = recommendationText(country.recommended, words);
     renderDiplomacy(country.diplomacy || []);
     const background = countryBackgrounds?.[country.tag];
@@ -657,7 +663,7 @@ function bind() {
 
 async function start() {
   const [data, terrainImage, backgrounds] = await Promise.all([
-    fetch('data/atlas.json?v=subject-icons', { cache: 'no-cache' }).then((response) => {
+    fetch('data/atlas.json?v=1.314', { cache: 'no-cache' }).then((response) => {
       if (!response.ok) throw new Error('无法读取国家资料');
       return response.json();
     }),

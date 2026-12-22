@@ -148,6 +148,7 @@ button:focus-visible, canvas:focus-visible { outline: 2px solid var(--gold); out
 }
 .recommendation img { width: 24px; height: 24px; flex: none; }
 .recommendation.is-recommended { color: #a2d775; }
+.recommendation.is-testing { color: #ffcf66; }
 .recommendation.is-unrecommended { color: #ee8680; }
 .country-facts { margin: 0; }
 .country-facts div {
