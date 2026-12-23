@@ -1,8 +1,11 @@
+import { bindRoster, recommendations, renderOverview, rosterLanguage, setBoardSprite } from './recommendations.js?v=dossier';
+
 const byId = (id) => document.getElementById(id);
 const canvas = byId('map');
 const context = canvas.getContext('2d');
 const stage = byId('map-stage');
 const card = byId('country-card');
+const options = byId('map-options');
 const backgroundDialog = byId('background-dialog');
 const loadState = byId('load-state');
 const hitTest = document.createElement('canvas').getContext('2d');
@@ -11,16 +14,19 @@ const terrainContext = terrainCanvas.getContext('2d');
 const pointers = new Map();
 const copy = {
   zh: {
-    title: '归墟之门 · 世界图志', map: '国家政治地图', settings: '地图设置', mode: '仅推荐国',
+    title: '归墟之门 · 世界图志', map: '国家政治地图', settings: '地图设置',
+    language: '语言', mode: '只显示推荐国', hideNames: '隐藏国家名字', yes: '是', no: '否',
     help: '政治地图。拖动平移，滚轮或双指缩放，点击国家查看档案。键盘可用方向键平移，加减键缩放，回车查看画面中央的国家。',
     loading: '正在展开地图…', error: '地图加载失败，请通过本地预览服务器打开。',
     card: '国家档案', close: '关闭国家档案', capital: '首都', religion: '国教', culture: '主流文化',
     ruler: '统治者', age: '年龄', adm: '行政能力', dip: '外交能力', mil: '军事能力',
     diplomacy: '外交', independent: '独立国家', unknown: '暂无资料', notRecommended: '非推荐国',
+    gameplay: '玩法介绍', features: '特色',
     background: '背景介绍', detailedBackground: '详细背景', closeBackground: '关闭详细背景',
     loadingBackground: '正在翻阅设定…', backgroundError: '未能读取设定原文，请关闭窗口后重试。',
     recommendation: (version) => '于 ' + version + ' 版本加入推荐国',
     publicTesting: '⚠公开测试中',
+    formable: '开局可释放或成立的国家',
     recommendationTesting: (version) => '推荐国 · ' + version + ' 版开放测试',
     recommendationContent: (version) => '推荐国 · ' + version + ' 版有内容记录',
     recommendationUnknown: '推荐国 · 加入版本待考',
@@ -28,17 +34,19 @@ const copy = {
   },
   en: {
     title: 'Entrance to the Desolate Ground · World Atlas', map: 'Political Map', settings: 'Map settings',
-    mode: 'Recommended Only',
+    language: 'Language', mode: 'Recommended only', hideNames: 'Hide country names', yes: 'Yes', no: 'No',
     help: 'Political map. Drag to pan, scroll or pinch to zoom, and select a country to open its dossier. Use the arrow keys to pan, plus and minus to zoom, and Enter to select the country at the center.',
     loading: 'Loading map…', error: 'The map could not load. Open it through the local preview server.',
     card: 'Country Dossier', close: 'Close country dossier', capital: 'Capital', religion: 'State Religion',
     culture: 'Primary Culture', ruler: 'Ruler', age: 'Age',
     adm: 'Administrative Skill', dip: 'Diplomatic Skill', mil: 'Military Skill',
     diplomacy: 'Diplomacy', independent: 'Independent Nation', unknown: 'No record',
+    gameplay: 'Gameplay', features: 'Features',
     background: 'Background', detailedBackground: 'Detailed Background', closeBackground: 'Close detailed background',
     loadingBackground: 'Loading the setting guide…', backgroundError: 'Could not load the setting guide. Close this window and try again.',
     notRecommended: 'Not Recommended', recommendation: (version) => 'Recommended since ' + version,
     publicTesting: '⚠ Public testing in progress',
+    formable: 'Releasable or formable nation',
     recommendationTesting: (version) => 'Recommended · Testing opened in ' + version,
     recommendationContent: (version) => 'Recommended · Content noted in ' + version,
     recommendationUnknown: 'Recommended · Version unconfirmed',
@@ -53,12 +61,14 @@ try {
   // Language switching still works when storage is unavailable.
 }
 let recommendedOnly = false;
+let hideNames = false;
 let atlas, relief, land, neutralProvinces, activeCountries, countriesByArea, countriesByTag;
 let countryBackgrounds;
 let settingRequest;
 let canvasFont;
 let labelFontsReady = false;
 let selected = null;
+let focusedCity = null;
 let hovered = null;
 let width = 0;
 let height = 0;
@@ -93,18 +103,15 @@ function updateLanguage() {
   stage.setAttribute('aria-label', words.map);
   canvas.setAttribute('aria-label', words.help);
   card.setAttribute('aria-label', words.card);
-  byId('map-options').setAttribute('aria-label', words.settings);
+  options.setAttribute('aria-label', words.settings);
+  markOption('language', language);
   const close = byId('close-card');
   close.setAttribute('aria-label', words.close);
   close.title = words.close;
   const closeBackground = byId('close-background');
   closeBackground.setAttribute('aria-label', words.closeBackground);
   closeBackground.title = words.closeBackground;
-  byId('mode-toggle').textContent = words.mode;
-  const languageButton = byId('language-toggle');
-  languageButton.textContent = language === 'zh' ? 'EN' : '中文';
-  languageButton.lang = language === 'zh' ? 'en' : 'zh-CN';
-  languageButton.setAttribute('aria-label', language === 'zh' ? 'Switch to English' : '切换到中文');
+  rosterLanguage(language === 'en', item => localized(countriesByTag.get(item.tag) || item, 'name'));
   for (const node of document.querySelectorAll('[data-i18n]')) node.textContent = words[node.dataset.i18n];
   if (atlas) selectCountry(selected);
   else loadState.textContent = words.loading;
@@ -113,7 +120,6 @@ function updateLanguage() {
 function applyMapMode() {
   activeCountries = recommendedOnly ? atlas.countries.filter((country) => country.recommended) : atlas.countries;
   countriesByArea = activeCountries.slice().sort((a, b) => b.area - a.area);
-  byId('mode-toggle').setAttribute('aria-pressed', recommendedOnly);
   if (recommendedOnly && selected && !selected.recommended) selectCountry(null);
   setHover(null);
   scheduleDraw();
@@ -143,10 +149,20 @@ function draw() {
     context.lineJoin = 'round';
     context.lineCap = 'round';
     if (hovered && hovered !== selected) paintCountry(hovered, '#fbe8ba1e', '#f0dfad99', 1);
-    if (selected) paintCountry(selected, '#ffd48d20', '#f5d49a', 1.6);
+    if (selected?.path) paintCountry(selected, '#ffd48d20', '#f5d49a', 1.6);
     context.restore();
   }
-  drawLabels(x, y);
+  if (!hideNames) drawLabels(x, y);
+  if (focusedCity) {
+    const [cx, cy] = focusedCity;
+    context.beginPath();
+    context.arc(x + cx * scale, y + cy * scale, 5, 0, 2 * Math.PI);
+    context.fillStyle = '#ffdc7c';
+    context.fill();
+    context.lineWidth = 2;
+    context.strokeStyle = '#492712';
+    context.stroke();
+  }
 }
 
 function drawCachedTerrain(left, top, scale) {
@@ -276,7 +292,7 @@ function drawLabels(x, y) {
   context.textBaseline = 'middle';
   context.lineJoin = 'round';
   const labels = [];
-  const candidates = selected ? [selected, ...countriesByArea.filter((country) => country !== selected)] : countriesByArea;
+  const candidates = selected?.path ? [selected, ...countriesByArea.filter((country) => country !== selected)] : countriesByArea;
   for (const country of candidates) {
     const px = x + country.center[0] * scale;
     const py = y + country.center[1] * scale;
@@ -284,7 +300,9 @@ function drawLabels(x, y) {
     if (px < 12 || px > width - 12 || py < 14 || py > height - 14) continue;
     if (room < 12 && country !== selected) continue;
     const size = Math.min(22, Math.max(11, 9 + Math.sqrt(room) * .88));
-    const labelY = py - (room < 12 ? 13 : 0);
+    const nearCity = focusedCity && Math.abs(px - x - focusedCity[0] * scale) < 55 &&
+      Math.abs(py - y - focusedCity[1] * scale) < 16;
+    const labelY = nearCity ? y + focusedCity[1] * scale - 19 : py - (room < 12 ? 13 : 0);
     context.font = size + 'px ' + canvasFont;
     const name = localized(country, 'name');
     const halfWidth = context.measureText(name).width / 2;
@@ -505,19 +523,60 @@ async function openBackground() {
   }
 }
 
+function visitCapital(item) {
+  // Releasable nations such as MAM have a capital but no 1444 polygon.
+  const country = countriesByTag.get(item.tag) || { ...item, recommended: item };
+  selectCountry(country);
+  focusedCity = item.city;
+  card.classList.add('at-capital');
+  card.querySelector('.card-scroll').scrollTop = 0;
+  centerOn(...item.city, Math.max(2, view.scale));
+  canvas.focus({ preventScroll: true });
+}
+
+function renderCountryGuide(guide, background) {
+  const { overview = [], story, features = [], quote } = guide || {};
+  byId('country-guide').hidden = !overview.length;
+  renderOverview(byId('guide-overview'), overview);
+
+  const introduction = language === 'en' && background?.en ? background.en : story || background?.zh;
+  byId('country-background').hidden = !introduction && !background?.chapter;
+  const text = byId('background-text');
+  text.hidden = !introduction;
+  text.lang = language === 'en' && background?.en ? 'en' : 'zh-CN';
+  text.textContent = introduction || '';
+  byId('open-background').hidden = !background?.chapter;
+
+  byId('country-features').hidden = !features.length && !quote;
+  byId('feature-rows').replaceChildren(...features.map(feature => {
+    const row = document.createElement('p');
+    row.className = 'feature-row';
+    row.textContent = feature;
+    return row;
+  }));
+  byId('feature-quote').hidden = !quote;
+  byId('feature-quote').textContent = quote || '';
+}
+
 function selectCountry(country) {
   const changed = selected !== country;
+  if (changed) {
+    focusedCity = null;
+    card.classList.remove('at-capital');
+  }
   selected = country;
   card.hidden = !country;
   if (country) {
     const words = copy[language];
+    const item = recommendations.get(country.tag);
+    card.classList.toggle('unlanded', !country.path);
     byId('country-name').textContent = localized(country, 'name');
     byId('government').textContent = localized(country, 'government');
     const subject = country.overlord;
     const overlord = subject && countriesByTag.get(subject.tag);
     byId('country-status').textContent = overlord
       ? words.subject(localized(overlord, 'name'), language === 'en' ? subject.en : subject.label)
-      : words.independent;
+      : country.path ? words.independent : words.formable;
     for (const key of ['capital', 'religion', 'culture']) {
       byId(key).textContent = localized(country, key) || words.unknown;
     }
@@ -528,22 +587,21 @@ function selectCountry(country) {
     const flag = byId('flag');
     flag.hidden = !country.flag;
     if (country.flag) flag.src = 'data/flags/' + country.tag + '.webp?v=shield';
+    const crest = byId('roster-crest');
+    crest.hidden = Boolean(country.flag || !item);
+    if (!crest.hidden) setBoardSprite(crest, item.slot);
     const recommended = Boolean(country.recommended);
-    const testing = country.recommended?.kind === 'testing' && !country.recommended.version;
+    const testing = item?.status === 'beta' || country.recommended?.kind === 'testing';
     const recommendation = byId('recommendation');
     recommendation.classList.toggle('is-testing', testing);
     recommendation.classList.toggle('is-recommended', recommended && !testing);
     recommendation.classList.toggle('is-unrecommended', !recommended);
     const icon = byId('recommendation-icon');
-    icon.hidden = testing;
-    if (!testing) icon.src = 'data/panel/' + (recommended ? 'yes' : 'no') + '.webp';
-    byId('recommendation-text').textContent = recommendationText(country.recommended, words);
+    icon.src = testing ? 'data/recommendations/warning.webp' : 'data/panel/' + (recommended ? 'yes' : 'no') + '.webp';
+    byId('recommendation-text').textContent = item?.sections && (language === 'zh' || testing)
+      ? item.message : recommendationText(country.recommended, words);
     renderDiplomacy(country.diplomacy || []);
-    const background = countryBackgrounds?.[country.tag];
-    const introduction = background?.[language];
-    byId('country-background').hidden = !introduction;
-    byId('open-background').hidden = !background?.chapter;
-    byId('background-text').textContent = introduction || '';
+    renderCountryGuide(item?.guide, countryBackgrounds?.[country.tag]);
     if (changed) card.querySelector('.card-scroll').scrollTop = 0;
   }
   setHover(null);
@@ -602,24 +660,75 @@ function endPointer(event) {
   canvas.classList.remove('dragging');
 }
 
-function bind() {
-  const modeButton = byId('mode-toggle');
-  modeButton.disabled = false;
-  modeButton.addEventListener('click', () => {
-    recommendedOnly = !recommendedOnly;
-    applyMapMode();
-  });
-  const languageButton = byId('language-toggle');
-  languageButton.disabled = false;
-  languageButton.addEventListener('click', () => {
-    language = language === 'zh' ? 'en' : 'zh';
+function markOption(name, value) {
+  for (const button of options.querySelectorAll('button[name="' + name + '"]')) {
+    button.setAttribute('aria-pressed', button.value === value);
+  }
+}
+
+function chooseOption(button) {
+  if (button.getAttribute('aria-pressed') === 'true') return;
+  const { name, value } = button;
+  if (name === 'language') {
+    language = value;
     try {
       localStorage.setItem('edg-language', language);
     } catch {
       // Storage is optional.
     }
     updateLanguage();
+  } else if (name === 'recommended') {
+    recommendedOnly = value === 'yes';
+    markOption(name, value);
+    applyMapMode();
+  } else if (name === 'hideNames') {
+    hideNames = value === 'yes';
+    markOption(name, value);
+    scheduleDraw();
+  }
+}
+
+function bindSegments(track) {
+  const [left, right] = track.children;
+  track.addEventListener('click', event => {
+    if (event.target.matches('button')) chooseOption(event.target);
   });
+  track.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const button = event.key === 'ArrowLeft' ? left : right;
+    button.focus();
+    chooseOption(button);
+  });
+
+  // Capture only the active block so tapping the other side remains a normal click.
+  let startX, startPosition;
+  track.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0 || !event.target.matches('[aria-pressed="true"]')) return;
+    startX = event.clientX;
+    startPosition = event.target === left ? 0 : 100;
+    track.setPointerCapture(event.pointerId);
+  });
+  function position(event) {
+    return startPosition + (event.clientX - startX) * 100 / left.getBoundingClientRect().width;
+  }
+  track.addEventListener('pointermove', event => {
+    if (!track.hasPointerCapture(event.pointerId)) return;
+    track.style.setProperty('--drag', Math.max(0, Math.min(100, position(event))) + '%');
+    track.classList.add('dragging');
+  });
+  track.addEventListener('pointerup', event => {
+    if (track.hasPointerCapture(event.pointerId)) chooseOption(position(event) >= 50 ? right : left);
+  });
+  track.addEventListener('lostpointercapture', () => {
+    track.style.removeProperty('--drag');
+    track.classList.remove('dragging');
+  });
+}
+
+function bind() {
+  options.disabled = false;
+  options.querySelectorAll('.segments').forEach(bindSegments);
   canvas.addEventListener('wheel', (event) => {
     event.preventDefault();
     zoom(Math.exp(-Math.max(-160, Math.min(160, event.deltaY)) * .0022), event.offsetX, event.offsetY);
@@ -642,7 +751,7 @@ function bind() {
   };
   byId('close-card').addEventListener('click', closeCard);
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && selected && !backgroundDialog.open) closeCard();
+    if (event.key === 'Escape' && selected && !document.querySelector('dialog[open]')) closeCard();
   });
   canvas.addEventListener('keydown', (event) => {
     const directions = { ArrowLeft: [45, 0], ArrowRight: [-45, 0], ArrowUp: [0, 45], ArrowDown: [0, -45] };
@@ -662,7 +771,7 @@ function bind() {
 }
 
 async function start() {
-  const [data, terrainImage, backgrounds] = await Promise.all([
+  const [data, terrainImage, backgrounds, roster] = await Promise.all([
     fetch('data/atlas.json?v=1.314', { cache: 'no-cache' }).then((response) => {
       if (!response.ok) throw new Error('无法读取国家资料');
       return response.json();
@@ -670,6 +779,13 @@ async function start() {
     loadImage('data/relief.webp'),
     fetch('data/country-backgrounds.json', { cache: 'no-cache' }).then((response) => {
       if (!response.ok) throw new Error('无法读取国家背景介绍');
+      return response.json();
+    }).catch((error) => {
+      console.warn(error);
+      return null;
+    }),
+    fetch('data/recommendations/index.json', { cache: 'no-cache' }).then((response) => {
+      if (!response.ok) throw new Error('无法读取推荐国列表');
       return response.json();
     }).catch((error) => {
       console.warn(error);
@@ -688,6 +804,19 @@ async function start() {
     country.fill = 'rgb(' + country.color.map((value, i) => Math.round(value * .78 + neutral[i] * .22)).join(',') + ')';
   }
   countriesByTag = new Map(atlas.countries.map((country) => [country.tag, country]));
+  if (roster) {
+    bindRoster(roster, visitCapital);
+    for (const item of recommendations.values()) {
+      const country = countriesByTag.get(item.tag);
+      if (country) {
+        country.name = item.name;
+        country.recommended = item.status === 'beta' ? { kind: 'testing' } : { version: item.version };
+      }
+    }
+    updateLanguage();
+  } else {
+    byId('open-roster').hidden = true;
+  }
   applyMapMode();
   bind();
   resize();

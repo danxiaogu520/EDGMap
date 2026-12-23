@@ -1,0 +1,178 @@
+:root {
+  --lobby-width: min(300px, 32dvh);
+  --board: url("data/recommendations/board.webp");
+}
+#open-roster {
+  width: var(--lobby-width);
+  border: 0;
+  padding: 0;
+  background: transparent;
+  filter: drop-shadow(0 3px 4px #0009);
+}
+#open-roster img { display: block; width: 100%; height: auto; }
+#open-roster:hover { filter: brightness(1.16) drop-shadow(0 3px 4px #0009); }
+#open-roster:active { translate: 0 1px; }
+#roster {
+  width: min(98vw, 1337px, max(940px, 124dvh));
+  max-width: none;
+  max-height: 99dvh;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+  color: var(--text);
+  text-shadow: 1px 1px 2px #000;
+}
+#roster[open] { display: flex; flex-direction: column; }
+#roster::backdrop { background: #020911b8; }
+.roster-header {
+  flex: none;
+  position: relative;
+  aspect-ratio: 1337 / 106;
+  background: url("data/recommendations/title.webp") center / 100% 100%;
+}
+@media (min-height: 880px) {
+  #roster { width: min(98vw, 1337px, 112dvh); }
+  .roster-header {
+    aspect-ratio: 1337 / 214;
+    background-image: url("data/recommendations/banner.webp");
+  }
+}
+#close-roster { position: absolute; right: 2.6%; top: clamp(10px, 2vw, 24px); }
+#roster-scroll {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #a78854 #1b2730;
+}
+#roster-board {
+  position: relative;
+  aspect-ratio: 1337 / 958;
+  background: var(--board) center / 100% 100%;
+}
+.roster-shield {
+  position: absolute;
+  width: calc(100% * 72 / 1337);
+  height: calc(100% * 90 / 958);
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+}
+.roster-shield:is(:hover, :focus-visible) {
+  box-shadow: inset 0 0 0 1px #f9d683, inset 0 0 16px #ffc23152;
+  outline: none;
+}
+.roster-crest, .roster-author {
+  flex: none;
+  background: var(--board) var(--sx) var(--sy) no-repeat;
+}
+.roster-crest { width: 72px; height: 70px; margin: auto; border-radius: 8px; }
+#roster-tip {
+  position: fixed;
+  width: fit-content;
+  max-width: min(648px, calc(100vw - 12px));
+  max-height: calc(100dvh - 12px);
+  overflow: hidden auto;
+  pointer-events: none;
+  scrollbar-width: thin;
+  scrollbar-color: #af8f5a #171710;
+  padding: 0 10px 5px;
+  border: 12px solid transparent;
+  border-image: url("data/recommendations/tooltip.webp") 24 fill / 24px;
+  font: 17px/1.32 var(--game-zh);
+  box-shadow: 0 6px 18px #0009;
+}
+#roster-tip:has(.guide) { width: min(648px, 49vw); }
+#roster-tip header { display: flex; align-items: center; gap: 10px; min-width: 232px; }
+#roster-tip .roster-crest { margin: 0; }
+#roster-tip strong { color: #ffca50; font: 20px/1.35 var(--game-zh); white-space: nowrap; }
+#roster-tip .pending { display: block; font-size: 17px; margin-top: 4px; }
+#roster-tip header > span { margin-left: auto; text-align: right; }
+#roster-tip header > span::before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 5px;
+  width: 20px;
+  height: 20px;
+  background: url("data/panel/yes.webp") center / contain no-repeat;
+}
+#roster-tip .released { color: #69ed64; }
+#roster-tip .beta { color: #ffca50; }
+#roster-tip .beta::before { background-image: url("data/recommendations/warning.webp"); }
+.guide { overflow-wrap: anywhere; }
+.guide p, .guide ul { margin: 0; }
+.guide ul { padding-left: 1.3em; list-style: "◆  "; }
+.guide li::marker { color: #eab459; font-size: .8em; }
+.guide li + li { margin-top: .25em; }
+.guide h3 {
+  display: flex;
+  align-items: center;
+  margin: .55em 0 .2em;
+  color: #ffdfa2;
+  font-size: 1.1em;
+  font-weight: normal;
+}
+.guide h3::after { content: ""; flex: 1; border-top: 1px solid #856739; }
+.guide-info { border-top: 1px solid #846234; padding: .42em 0; }
+.guide-info span, .guide-flags span { color: #ffca50; }
+.guide .warning, .guide .warning span { color: #ff847c; }
+.guide-flags { display: flex; flex-wrap: wrap; column-gap: .55em; }
+.guide-flags span { display: inline-flex; align-items: center; gap: 4px; }
+.guide-flags span::before {
+  content: "";
+  width: 20px;
+  height: 16px;
+  border: 1px solid #a78950;
+  background: url("data/recommendations/flags.webp") var(--flag-x) 0 / auto 16px no-repeat;
+}
+.guide blockquote { margin: .65em 0 0; color: #ffdfa2; text-align: center; }
+.pending { color: var(--text); }
+#guide-overview {
+  font: 17px/1.6 var(--game-zh);
+  background: #0b172160;
+  padding: 10px;
+  border-bottom: 1px solid #c6d4d41c;
+}
+#guide-overview .guide-info { border: 0; padding: 0; }
+#guide-overview .guide-flags, #guide-overview p + p { margin-top: 5px; }
+.country-card.unlanded :is(.country-facts > div:not(:first-child), .ruler, #government) { display: none; }
+@media (max-height: 810px) {
+  #roster-tip { font-size: 16px; line-height: 1.27; }
+}
+@media (max-width: 980px) {
+  #roster { width: min(96vw, 740px); max-height: 96dvh; }
+  .roster-header {
+    aspect-ratio: 1337 / 214;
+    min-height: 70px;
+    background-image: url("data/recommendations/banner.webp");
+  }
+  #roster-scroll {
+    margin: 0 3% 0 3%;
+    border: 3px ridge #a17d4b;
+    border-top: 0;
+    background: #112330 url("data/panel/fabric.webp");
+  }
+  #roster-board { aspect-ratio: auto; background: none; }
+  .roster-group { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; padding: 5px 0; }
+  .roster-group + .roster-group { border-top: 3px ridge #a17d4b; }
+  .roster-author { width: 100%; height: 90px; background-clip: content-box; padding: 0 calc(50% - 80px); background-origin: content-box; }
+  .roster-shield {
+    position: static;
+    width: 72px;
+    height: 90px;
+    background: var(--board) var(--sx) var(--sy) no-repeat;
+  }
+  #roster-tip:has(.guide) { width: min(510px, calc(100vw - 12px)); }
+  #roster-tip header { flex-wrap: wrap; }
+}
+@media (max-width: 840px) {
+  .country-card.at-capital { right: 10px; top: auto; bottom: 10px; }
+  .country-card.at-capital .card-scroll { max-height: calc(47dvh - 36px); }
+}
+@media (max-width: 620px), (max-height: 540px) {
+  :root { --lobby-width: 170px; }
+  .map-controls { top: 10px; left: 10px; }
+}

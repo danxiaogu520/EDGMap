@@ -98,7 +98,7 @@ def history_files(roots, folder, pattern):
     return files
 
 
-def decode_localisation(value):
+def decode_localisation(value, newline=' '):
     # The EU4 double-byte patch stores Unicode as escaped Windows-1252 bytes.
     # Format: https://github.com/matanki-saito/EU4SpecialEscape
     def decode(match):
@@ -115,7 +115,7 @@ def decode_localisation(value):
     except UnicodeEncodeError:
         return ''
     value = re.sub(r'§.', '', value)
-    return value.replace('\\n', ' ').replace('\\"', '"').strip()
+    return value.replace('\\n', newline).replace('\\"', '"').strip()
 
 
 def load_localisation(roots, keys, pattern='*l_english.yml'):

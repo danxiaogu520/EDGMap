@@ -5,16 +5,44 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="《归墟之门》1444 年开局国家地图">
   <title>归墟之门 · 世界图志</title>
-  <link rel="stylesheet" href="atlas.css?v=1.314">
-  <script src="atlas.js?v=1.314" type="module"></script>
+  <link rel="stylesheet" href="atlas.css?v=controls">
+  <link rel="stylesheet" href="recommendations.css?v=controls">
+  <script src="atlas.js?v=controls" type="module"></script>
 </head>
 <body>
   <main id="map-stage" class="stage" aria-label="国家政治地图">
     <canvas id="map" tabindex="0" aria-label="政治地图。拖动平移，滚轮或双指缩放，点击国家查看档案。键盘可用方向键平移，加减键缩放，回车查看画面中央的国家。"></canvas>
     <div id="load-state" class="load-state" role="status">正在展开地图…</div>
-    <div id="map-options" class="map-options" role="group" aria-label="地图设置">
-      <button id="mode-toggle" type="button" aria-pressed="false" disabled>仅推荐国</button>
-      <button id="language-toggle" type="button" lang="en" aria-label="Switch to English" disabled>EN</button>
+    <div class="map-controls">
+      <fieldset id="map-options" class="map-options" aria-label="地图设置" disabled>
+        <div class="option-row">
+          <img src="data/panel/globe.svg" alt="">
+          <span id="language-label" data-i18n="language">语言</span>
+          <div class="segments language" role="group" aria-labelledby="language-label">
+            <button type="button" name="language" value="zh" aria-pressed="true" lang="zh-CN">中文</button>
+            <button type="button" name="language" value="en" aria-pressed="false" lang="en">English</button>
+          </div>
+        </div>
+        <div class="option-row">
+          <img src="data/panel/ruler.webp" alt="">
+          <span id="mode-label" data-i18n="mode">只显示推荐国</span>
+          <div class="segments" role="group" aria-labelledby="mode-label">
+            <button type="button" name="recommended" value="yes" aria-pressed="false" data-i18n="yes">是</button>
+            <button type="button" name="recommended" value="no" aria-pressed="true" data-i18n="no">否</button>
+          </div>
+        </div>
+        <div class="option-row">
+          <img src="data/panel/visibility.svg" alt="">
+          <span id="names-label" data-i18n="hideNames">隐藏国家名字</span>
+          <div class="segments" role="group" aria-labelledby="names-label">
+            <button type="button" name="hideNames" value="yes" aria-pressed="false" data-i18n="yes">是</button>
+            <button type="button" name="hideNames" value="no" aria-pressed="true" data-i18n="no">否</button>
+          </div>
+        </div>
+      </fieldset>
+      <button id="open-roster" type="button" aria-haspopup="dialog" aria-controls="roster" disabled>
+        <img src="data/recommendations/lobby.webp" width="480" height="240" alt="查看推荐国列表">
+      </button>
     </div>
 
     <aside id="country-card" class="country-card" aria-label="国家档案" hidden>
@@ -22,6 +50,7 @@
       <div class="card-scroll">
         <header class="country-hero">
           <img id="flag" class="country-shield" alt="" width="92" height="92">
+          <div id="roster-crest" class="roster-crest" hidden></div>
           <h2 id="country-name" class="country-banner"></h2>
           <div class="country-status">
             <div id="government"></div>
@@ -59,6 +88,10 @@
           <h3 id="diplomacy-title" class="dossier-bar dossier-section-heading" data-i18n="diplomacy">外交</h3>
           <div id="diplomacy-rows" class="diplomacy-rows"></div>
         </section>
+        <section id="country-guide" aria-labelledby="guide-title" hidden>
+          <h3 id="guide-title" class="dossier-bar dossier-section-heading" data-i18n="gameplay">玩法介绍</h3>
+          <div id="guide-overview" class="guide" lang="zh-CN"></div>
+        </section>
         <section id="country-background" aria-labelledby="background-title" hidden>
           <h3 id="background-title" class="dossier-bar dossier-section-heading" data-i18n="background">背景介绍</h3>
           <div class="background-body">
@@ -66,9 +99,23 @@
             <button id="open-background" type="button" class="game-button" aria-haspopup="dialog" aria-controls="background-dialog" data-i18n="detailedBackground">详细背景</button>
           </div>
         </section>
+        <section id="country-features" aria-labelledby="features-title" hidden>
+          <h3 id="features-title" class="dossier-bar dossier-section-heading" data-i18n="features">特色</h3>
+          <div id="feature-rows" lang="zh-CN"></div>
+          <blockquote id="feature-quote" lang="zh-CN" hidden></blockquote>
+        </section>
       </div>
     </aside>
   </main>
+  <dialog id="roster" aria-label="推荐国列表">
+    <header class="roster-header">
+      <button id="close-roster" class="game-close" type="button" aria-label="关闭推荐国列表" autofocus></button>
+    </header>
+    <div id="roster-scroll">
+      <div id="roster-board"></div>
+    </div>
+    <div id="roster-tip" role="tooltip" lang="zh-CN" hidden></div>
+  </dialog>
   <dialog id="background-dialog" class="background-dialog" aria-labelledby="reader-title">
     <div class="reader-window">
       <header class="dossier-bar reader-header">
