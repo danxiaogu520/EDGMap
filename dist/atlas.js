@@ -338,6 +338,27 @@ function centerOn(px, py, scale, targetX = width / 2, targetY = height / 2) {
   scheduleDraw();
 }
 
+// Used by the offline screenshot job on a fresh page. Export only the map canvas.
+export async function captureRecommendedMap(cx, cy, scale) {
+  selectCountry(null);
+  chooseOption(options.querySelector('[name="recommended"][value="yes"]'));
+  chooseOption(options.querySelector('[name="hideNames"][value="yes"]'));
+  // Render independently of any pixels cached for the preceding view.
+  terrainCache = undefined;
+  centerOn(cx, cy, scale);
+  await new Promise(requestAnimationFrame);
+
+  // Check whole territories, including islands, against the actual rendered view.
+  const covered = activeCountries.filter(({ bounds: [x, y, w, h] }) =>
+    view.x + x * scale >= 2 && view.y + y * scale >= 2 &&
+    view.x + (x + w) * scale <= width - 2 && view.y + (y + h) * scale <= height - 2);
+  return {
+    tags: activeCountries.map(country => country.tag),
+    covered: covered.map(country => country.tag),
+    png: canvas.toDataURL('image/png'),
+  };
+}
+
 function resetView() {
   const scale = Math.min(Math.max(width / 1150, .51), height / 560, 1.9);
   centerOn(3017, 527, scale);

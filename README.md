@@ -18,6 +18,20 @@ python -m http.server 8765 --bind 127.0.0.1 --directory dist
 
 `scripts/` 是在本地更新数据时使用的 Python 工具。地图导入需要已安装的游戏和脚本指定的 Steam 创意工坊模组；设定导入需要本地的 Word 原文件。部署使用仓库内已有的导出文件。
 
+## 自动截图
+
+推送到 `main` 会触发 `Capture recommended maps`。工作流只显示推荐国，隐藏国家名字和界面，在仓库根目录更新 `recommended.png`。主图覆盖不到全部推荐国时，另存 `recommended-east.png`。两张图都无法完整容纳的国家会在任务日志中列出，检查失败时保留原图。只有图片变化时才会自动提交。
+
+EDGMap 和 DDMap 都使用 3360 × 2640 像素、2 倍缩放。以地图左上角为原点，主图中心为 (3376, 660)，东亚图中心为 (4680, 960)。两套机位固定，不随推荐国变化而移动。
+
+在仓库根目录运行以下命令可复现截图。已安装 Chrome 时，也可以跳过第二步，运行 `python scripts/capture_maps.py --channel chrome`。
+
+```sh
+python -m pip install playwright==1.56.0
+python -m playwright install --only-shell chromium
+python scripts/capture_maps.py
+```
+
 ## 更新推荐国
 
 在地图数据更新后，使用与 `build_demo.py` 相同的 Python 环境运行以下命令。
