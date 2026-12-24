@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="《归墟之门》1444 年开局国家地图">
   <title>归墟之门 · 世界图志</title>
-  <link rel="stylesheet" href="atlas.css?v=controls">
-  <link rel="stylesheet" href="recommendations.css?v=controls">
-  <script src="atlas.js?v=controls" type="module"></script>
+  <link rel="stylesheet" href="atlas.css?v=roster2">
+  <link rel="stylesheet" href="recommendations.css?v=roster2">
+  <script src="atlas.js?v=roster3" type="module"></script>
 </head>
 <body>
   <main id="map-stage" class="stage" aria-label="国家政治地图">
@@ -41,7 +41,7 @@
         </div>
       </fieldset>
       <button id="open-roster" type="button" aria-haspopup="dialog" aria-controls="roster" disabled>
-        <img src="data/recommendations/lobby.webp" width="480" height="240" alt="查看推荐国列表">
+        <img src="data/recommendations/lobby.webp?v=2" width="480" height="240" alt="查看推荐国列表">
       </button>
     </div>
 
@@ -50,7 +50,6 @@
       <div class="card-scroll">
         <header class="country-hero">
           <img id="flag" class="country-shield" alt="" width="92" height="92">
-          <div id="roster-crest" class="roster-crest" hidden></div>
           <h2 id="country-name" class="country-banner"></h2>
           <div class="country-status">
             <div id="government"></div>
@@ -61,6 +60,9 @@
           <img id="recommendation-icon" alt="" width="18" height="18">
           <span id="recommendation-text"></span>
         </div>
+        <button id="jump-mamluks" type="button" class="game-button dossier-jump" aria-controls="mamluk-card" hidden>
+          <img src="data/flags/mini/MAM.webp" alt=""><span data-i18n="viewMamluks">查看马穆鲁克</span>
+        </button>
         <dl class="country-facts">
           <div><dt><img src="data/panel/capital.webp" alt=""><span data-i18n="capital">首都</span></dt><dd id="capital"></dd></div>
           <div><dt><img src="data/panel/religion.webp?v=concept" alt=""><span data-i18n="religion">国教</span></dt>
@@ -89,21 +91,46 @@
           <div id="diplomacy-rows" class="diplomacy-rows"></div>
         </section>
         <section id="country-guide" aria-labelledby="guide-title" hidden>
-          <h3 id="guide-title" class="dossier-bar dossier-section-heading" data-i18n="gameplay">玩法介绍</h3>
+          <h3 id="guide-title" class="dossier-bar dossier-section-heading" data-i18n="overview">国家概览</h3>
           <div id="guide-overview" class="guide" lang="zh-CN"></div>
         </section>
         <section id="country-background" aria-labelledby="background-title" hidden>
-          <h3 id="background-title" class="dossier-bar dossier-section-heading" data-i18n="background">背景介绍</h3>
+          <h3 id="background-title" class="dossier-bar dossier-section-heading" data-i18n="background">背景故事</h3>
           <div class="background-body">
             <p id="background-text"></p>
             <button id="open-background" type="button" class="game-button" aria-haspopup="dialog" aria-controls="background-dialog" data-i18n="detailedBackground">详细背景</button>
           </div>
         </section>
-        <section id="country-features" aria-labelledby="features-title" hidden>
-          <h3 id="features-title" class="dossier-bar dossier-section-heading" data-i18n="features">特色</h3>
-          <div id="feature-rows" lang="zh-CN"></div>
-          <blockquote id="feature-quote" lang="zh-CN" hidden></blockquote>
+        <section id="country-features" class="country-features" aria-labelledby="features-title" hidden>
+          <h3 id="features-title" class="dossier-bar dossier-section-heading" data-i18n="features">特色内容</h3>
+          <div id="feature-rows" class="feature-rows" lang="zh-CN"></div>
+          <blockquote id="feature-quote" class="feature-quote" lang="zh-CN" hidden></blockquote>
         </section>
+        <article id="mamluk-card" aria-labelledby="mamluk-name" tabindex="-1" hidden>
+          <header class="country-hero">
+            <img class="country-shield" src="data/flags/MAM.webp" alt="">
+            <h2 id="mamluk-name" class="country-banner" data-i18n="mamluks">马穆鲁克</h2>
+          </header>
+          <div class="recommendation is-recommended">
+            <img src="data/panel/yes.webp" alt=""><span id="mamluk-version"></span>
+          </div>
+          <section>
+            <h3 class="dossier-bar dossier-section-heading" data-i18n="overview">国家概览</h3>
+            <div class="guide" lang="zh-CN"></div>
+          </section>
+          <section>
+            <h3 class="dossier-bar dossier-section-heading" data-i18n="background">背景故事</h3>
+            <div class="background-body"><p lang="zh-CN"></p></div>
+          </section>
+          <section class="country-features">
+            <h3 class="dossier-bar dossier-section-heading" data-i18n="features">特色内容</h3>
+            <div class="feature-rows" lang="zh-CN"></div>
+            <blockquote class="feature-quote" lang="zh-CN"></blockquote>
+          </section>
+          <button id="jump-sahada" type="button" class="game-button dossier-jump">
+            <img src="data/flags/mini/FYM.webp" alt=""><span data-i18n="backSahada">返回萨哈达</span>
+          </button>
+        </article>
       </div>
     </aside>
   </main>

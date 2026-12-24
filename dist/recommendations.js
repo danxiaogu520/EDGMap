@@ -6,6 +6,7 @@ const open = document.getElementById('open-roster');
 const close = document.getElementById('close-roster');
 
 export const recommendations = new Map();
+export const guideHeadings = { overview: '国家概览', background: '背景故事', features: '特色内容' };
 let flags;
 
 function element(tag, className, text) {
@@ -16,82 +17,101 @@ function element(tag, className, text) {
 }
 
 // The EDG board is one texture. Reuse its original cells as sprites on narrow screens.
-export function setBoardSprite(node, [x, y]) {
+function setBoardSprite(node, [x, y]) {
   node.style.setProperty('--sx', -x + 'px');
   node.style.setProperty('--sy', -y + 'px');
 }
 
-function splitGuide(sections) {
-  const guide = { overview: [], story: '', features: [], quote: '' };
-  for (const section of sections) {
-    const [heading, ...lines] = section;
-    if (heading === '背景故事：') guide.story = lines.map(line => line.trim()).join('\n');
-    else if (heading === '特色：') guide.features = lines.map(line => line.trim());
-    else if (heading.startsWith('「')) guide.quote = heading;
-    else guide.overview.push(section);
+const difficultyNames = ['极易', '简单', '中等', '较难', '极难'];
+
+function flagLabel(tag, name) {
+  const label = element('span', 'guide-flag');
+  for (const part of name.split('/')) {
+    if (label.hasChildNodes()) label.append('/', element('wbr'));
+    label.append(part);
   }
-  return guide;
+  label.style.setProperty('--flag-x', -20 * flags[tag] + 'px');
+  return label;
 }
 
-export function renderOverview(node, overview) {
+export function renderOverview(node, item) {
   node.replaceChildren();
-  for (const [heading, ...lines] of overview) {
-    if (heading.startsWith('上手难度')) {
-      const info = element('div', 'guide-info');
-      for (const line of [heading, ...lines]) {
-        const split = line.indexOf('：') + 1;
-        const row = element('p', line.startsWith('特殊提示') ? 'warning' : '', line.slice(0, split));
-        row.append(element('span', '', line.slice(split)));
-        info.append(row);
-      }
-      node.append(info);
-    } else {
-      const row = element('div', 'guide-flags', heading);
-      for (const line of lines) {
-        const entry = line.trim();
-        const flag = element('span', '', entry.slice(4));
-        flag.style.setProperty('--flag-x', -20 * flags[entry.slice(1, 4)] + 'px');
-        row.append(flag);
-      }
-      node.append(row);
-    }
+  if (!item) return;
+  const row = element('div', 'difficulty-row', '上手难度：');
+  const bar = element('div', 'difficulty-bar');
+  bar.setAttribute('role', 'img');
+  bar.setAttribute('aria-label', difficultyNames[item.difficulty - 1] + '（' + item.difficulty + '/5）');
+  difficultyNames.forEach((name, index) => {
+    const segment = element('span', index + 1 === item.difficulty ? 'current' : '', name);
+    bar.append(segment);
+  });
+  row.append(bar);
+  const labels = element('p', '', '玩法标签：');
+  labels.append(element('span', 'guide-labels', item.labels.join('、')));
+  node.append(row, labels);
+
+  if (item.formables && Object.keys(item.formables).length) {
+    const forms = element('div', 'guide-flags', '可成立国家：');
+    for (const [tag, name] of Object.entries(item.formables)) forms.append(flagLabel(tag, name));
+    node.append(forms);
   }
+  if (item.tip) {
+    const tip = element('p', 'warning', '特殊提示：');
+    let start = 0;
+    for (const match of item.tip.matchAll(/【([A-Z0-9]{3})\|([^【】|]+)】/g)) {
+      tip.append(item.tip.slice(start, match.index), flagLabel(match[1], match[2]));
+      start = match.index + match[0].length;
+    }
+    tip.append(item.tip.slice(start));
+    node.append(tip);
+  }
+}
+
+export function renderEnding(node, ending) {
+  node.hidden = !ending;
+  node.textContent = ending ? '「' + ending.quote + '」' : '';
+  node.title = ending?.credit || '';
 }
 
 function showTip(button, item) {
   const header = element('header');
-  const crest = element('div', 'roster-crest');
-  setBoardSprite(crest, item.slot);
-  const title = element('strong', '', item.name);
-  header.append(crest, title);
-  const guide = element('div', 'guide');
-  if (item.sections) {
-    header.append(element('span', item.status === 'beta' ? 'beta' : 'released', item.message));
-    const { overview, story, features, quote } = item.guide;
-    renderOverview(guide, overview);
-    if (story) guide.append(element('h3', '', '背景故事：'), element('p', '', story));
-    if (features.length) {
-      const list = element('ul');
-      for (const text of features) list.append(element('li', '', text));
-      guide.append(element('h3', '', '特色：'), list);
+  if (item.members) {
+    const title = element('strong', 'member-title');
+    for (const [tag, name] of Object.entries(item.members)) {
+      if (title.childElementCount) title.append(' / ');
+      const member = element('span');
+      const crest = element('img');
+      crest.alt = '';
+      crest.src = 'data/flags/' + tag + '.webp';
+      member.append(crest, name);
+      title.append(member);
     }
-    if (quote) guide.append(element('blockquote', '', quote));
-    tip.replaceChildren(header, guide);
+    header.append(title);
   } else {
-    title.append(element('span', 'pending', item.message));
-    tip.replaceChildren(header);
+    const crest = element('div', 'roster-crest');
+    setBoardSprite(crest, item.slot);
+    header.append(crest, element('strong', '', item.name));
   }
+  header.append(element('span', item.status === 'beta' ? 'beta' : 'released', item.message));
+  const guide = element('div', 'guide');
+  const overview = element('div', 'guide-info');
+  renderOverview(overview, item);
+  const list = element('ul');
+  for (const text of item.features) list.append(element('li', '', text));
+  const quote = element('blockquote');
+  renderEnding(quote, item.ending);
+  guide.append(element('h3', '', guideHeadings.overview + '：'), overview,
+    element('h3', '', guideHeadings.background + '：'), element('p', '', item.story),
+    element('h3', '', guideHeadings.features + '：'), list, quote);
+  tip.replaceChildren(header, guide);
   tip.hidden = false;
   tip.scrollTop = 0;
   const rect = button.getBoundingClientRect();
-  const right = rect.left + rect.width / 2 < innerWidth / 2;
   const middle = innerWidth / 2;
-  const edge = item.sections ? (right ? Math.max(middle, rect.right) : Math.min(middle, rect.left))
-    : (right ? rect.right : rect.left);
-  const x = right ? edge + 6 : edge - tip.offsetWidth - 6;
-  const y = ((item.sections ? innerHeight : rect.top + rect.bottom) - tip.offsetHeight) / 2;
+  const right = rect.left + rect.width / 2 < middle;
+  const x = right ? Math.max(middle, rect.right) + 6 : Math.min(middle, rect.left) - tip.offsetWidth - 6;
   tip.style.left = Math.max(6, Math.min(innerWidth - tip.offsetWidth - 6, x)) + 'px';
-  tip.style.top = Math.max(6, Math.min(innerHeight - tip.offsetHeight - 6, y)) + 'px';
+  tip.style.top = Math.max(6, (innerHeight - tip.offsetHeight) / 2) + 'px';
 }
 
 function hideTip() {
@@ -103,10 +123,6 @@ function shield(item, select) {
   button.type = 'button';
   button.dataset.tag = item.tag;
   button.setAttribute('aria-describedby', 'roster-tip');
-  const [x, y] = item.slot;
-  button.style.left = x / 1337 * 100 + '%';
-  button.style.top = y / 958 * 100 + '%';
-  setBoardSprite(button, item.slot);
   button.addEventListener('pointerenter', event => {
     if (event.pointerType !== 'touch') showTip(button, item);
   });
@@ -132,8 +148,8 @@ export function rosterLanguage(english, nameFor) {
   close.setAttribute('aria-label', close.title);
   for (const button of board.querySelectorAll('button')) {
     const item = recommendations.get(button.dataset.tag);
-    const label = english ? nameFor(item) + ' · ' + item.name : item.name;
-    button.setAttribute('aria-label', label);
+    const name = english ? nameFor(item) + ' · ' + item.name : item.name;
+    button.setAttribute('aria-label', item.groupName ? item.groupName + ' · ' + name : name);
   }
 }
 
@@ -147,9 +163,23 @@ export function bindRoster(data, select) {
     setBoardSprite(portrait, [x - 200, (y + countries.at(-1).slot[1]) / 2]);
     group.append(portrait);
     for (const item of countries) {
-      if (item.sections) item.guide = splitGuide(item.sections);
-      recommendations.set(item.tag, item);
-      group.append(shield(item, select));
+      const slot = element('div', 'roster-slot');
+      const [left, top] = item.slot;
+      slot.style.left = left / 1337 * 100 + '%';
+      slot.style.top = top / 958 * 100 + '%';
+      slot.dataset.label = item.name;
+      if (item.name.length > 4) slot.classList.add('long-name');
+      setBoardSprite(slot, item.slot);
+      if (item.members) slot.classList.add('shared');
+      for (const [tag, name] of Object.entries(item.members || { [item.tag]: item.name })) {
+        const entry = {
+          ...item, tag, name, city: data.cities[tag], groupName: item.members && item.name,
+          message: item.status === 'beta' ? '公开测试中' : '于' + item.version + '版本加入推荐国',
+        };
+        recommendations.set(tag, entry);
+        slot.append(shield(entry, select));
+      }
+      group.append(slot);
     }
     board.append(group);
   }

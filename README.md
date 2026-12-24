@@ -40,6 +40,10 @@ python scripts/capture_maps.py
 python scripts/import_recommendations.py
 ```
 
-默认读取当前用户文档目录下的 `Paradox Interactive/Europa Universalis IV/mod/EDG` 和本机 Steam 安装目录。可用 `--edg` 和 `--steamapps` 指定路径。脚本读取 EDG 的推荐国配置、界面、中文本地化和首都省份的城市坐标，更新 `dist/data/recommendations/` 和面板字体。当前支持 EDG 的九行盾徽图板。未撰写介绍的国家保留原文「敬请期待」。
+默认读取当前用户文档目录下的 `Paradox Interactive/Europa Universalis IV/mod/EDG` 和本机 Steam 安装目录。可用 `--edg` 和 `--steamapps` 指定路径。脚本从 EDG 的 `source/recommended_nations.json` 导入文案，核对九行图板的盾徽位置和各国首都，更新 `dist/data/recommendations/`、马穆鲁克盾徽和面板字体。字体使用 Steam 创意工坊汉化模组 `2976470733`。
+
+那不勒斯诸国和麦西亚自治城市各有三个可独立点选的盾徽。组内共用介绍，点击时定位各自的首都。麦西亚三个自治城市的历史文件均将首都写为伦敦。导入时，若国家开局只有一个省份且设定首都在境外，使用该省份的城市坐标和名称。
+
+马穆鲁克没有开局领土，点击其盾徽会定位萨哈达首都，并跳到萨哈达下方的马穆鲁克档案。两份档案可通过按钮互相跳转，只有萨哈达显示开局数据。
 
 游戏界面素材和字体源自《欧陆风云 IV》及相关模组，设定文本源自《归墟之门设定》1.300。本站为非官方地图项目。

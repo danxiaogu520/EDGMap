@@ -1,4 +1,4 @@
-import { bindRoster, recommendations, renderOverview, rosterLanguage, setBoardSprite } from './recommendations.js?v=dossier';
+import { bindRoster, guideHeadings, recommendations, renderEnding, renderOverview, rosterLanguage } from './recommendations.js?v=roster3';
 
 const byId = (id) => document.getElementById(id);
 const canvas = byId('map');
@@ -21,12 +21,12 @@ const copy = {
     card: '国家档案', close: '关闭国家档案', capital: '首都', religion: '国教', culture: '主流文化',
     ruler: '统治者', age: '年龄', adm: '行政能力', dip: '外交能力', mil: '军事能力',
     diplomacy: '外交', independent: '独立国家', unknown: '暂无资料', notRecommended: '非推荐国',
-    gameplay: '玩法介绍', features: '特色',
-    background: '背景介绍', detailedBackground: '详细背景', closeBackground: '关闭详细背景',
+    ...guideHeadings,
+    detailedBackground: '详细背景', closeBackground: '关闭详细背景',
     loadingBackground: '正在翻阅设定…', backgroundError: '未能读取设定原文，请关闭窗口后重试。',
     recommendation: (version) => '于 ' + version + ' 版本加入推荐国',
     publicTesting: '⚠公开测试中',
-    formable: '开局可释放或成立的国家',
+    mamluks: '马穆鲁克', viewMamluks: '查看马穆鲁克', backSahada: '返回萨哈达',
     recommendationTesting: (version) => '推荐国 · ' + version + ' 版开放测试',
     recommendationContent: (version) => '推荐国 · ' + version + ' 版有内容记录',
     recommendationUnknown: '推荐国 · 加入版本待考',
@@ -41,12 +41,12 @@ const copy = {
     culture: 'Primary Culture', ruler: 'Ruler', age: 'Age',
     adm: 'Administrative Skill', dip: 'Diplomatic Skill', mil: 'Military Skill',
     diplomacy: 'Diplomacy', independent: 'Independent Nation', unknown: 'No record',
-    gameplay: 'Gameplay', features: 'Features',
-    background: 'Background', detailedBackground: 'Detailed Background', closeBackground: 'Close detailed background',
+    overview: 'Country Overview', background: 'Backstory', features: 'Unique Features',
+    detailedBackground: 'Detailed Background', closeBackground: 'Close detailed background',
     loadingBackground: 'Loading the setting guide…', backgroundError: 'Could not load the setting guide. Close this window and try again.',
     notRecommended: 'Not Recommended', recommendation: (version) => 'Recommended since ' + version,
     publicTesting: '⚠ Public testing in progress',
-    formable: 'Releasable or formable nation',
+    mamluks: 'Mamluks', viewMamluks: 'View Mamluks', backSahada: 'Back to Sahada',
     recommendationTesting: (version) => 'Recommended · Testing opened in ' + version,
     recommendationContent: (version) => 'Recommended · Content noted in ' + version,
     recommendationUnknown: 'Recommended · Version unconfirmed',
@@ -111,7 +111,8 @@ function updateLanguage() {
   const closeBackground = byId('close-background');
   closeBackground.setAttribute('aria-label', words.closeBackground);
   closeBackground.title = words.closeBackground;
-  rosterLanguage(language === 'en', item => localized(countriesByTag.get(item.tag) || item, 'name'));
+  rosterLanguage(language === 'en', item => item.tag === 'MAM'
+    ? words.mamluks : localized(countriesByTag.get(item.tag) || item, 'name'));
   for (const node of document.querySelectorAll('[data-i18n]')) node.textContent = words[node.dataset.i18n];
   if (atlas) selectCountry(selected);
   else loadState.textContent = words.loading;
@@ -544,39 +545,49 @@ async function openBackground() {
   }
 }
 
-function visitCapital(item) {
-  // Releasable nations such as MAM have a capital but no 1444 polygon.
-  const country = countriesByTag.get(item.tag) || { ...item, recommended: item };
-  selectCountry(country);
-  focusedCity = item.city;
-  card.classList.add('at-capital');
-  card.querySelector('.card-scroll').scrollTop = 0;
-  centerOn(...item.city, Math.max(2, view.scale));
-  canvas.focus({ preventScroll: true });
+const mamlukCard = byId('mamluk-card');
+
+function jumpToMamluks() {
+  mamlukCard.focus({ preventScroll: true });
+  mamlukCard.scrollIntoView({ block: 'start' });
 }
 
-function renderCountryGuide(guide, background) {
-  const { overview = [], story, features = [], quote } = guide || {};
-  byId('country-guide').hidden = !overview.length;
-  renderOverview(byId('guide-overview'), overview);
+function visitCapital(item) {
+  const mamluks = item.tag === 'MAM';
+  const start = mamluks ? recommendations.get('FYM') : item;
+  selectCountry(countriesByTag.get(start.tag));
+  focusedCity = start.city;
+  card.classList.add('at-capital');
+  card.querySelector('.card-scroll').scrollTop = 0;
+  centerOn(...start.city, Math.max(2, view.scale));
+  if (mamluks) jumpToMamluks();
+  else canvas.focus({ preventScroll: true });
+}
 
-  const introduction = language === 'en' && background?.en ? background.en : story || background?.zh;
-  byId('country-background').hidden = !introduction && !background?.chapter;
-  const text = byId('background-text');
+function renderCountryGuide(root, item, background) {
+  const overview = root.querySelector('.guide');
+  overview.parentElement.hidden = !item;
+  renderOverview(overview, item);
+
+  const english = language === 'en' && background?.en;
+  const introduction = english || item?.story || background?.zh;
+  const text = root.querySelector('.background-body p');
+  text.closest('section').hidden = !introduction && !background?.chapter;
   text.hidden = !introduction;
-  text.lang = language === 'en' && background?.en ? 'en' : 'zh-CN';
+  text.lang = english ? 'en' : 'zh-CN';
   text.textContent = introduction || '';
-  byId('open-background').hidden = !background?.chapter;
+  const details = root.querySelector('#open-background');
+  if (details) details.hidden = !background?.chapter;
 
-  byId('country-features').hidden = !features.length && !quote;
-  byId('feature-rows').replaceChildren(...features.map(feature => {
+  const features = root.querySelector('.country-features');
+  features.hidden = !item;
+  features.querySelector('.feature-rows').replaceChildren(...(item?.features || []).map(feature => {
     const row = document.createElement('p');
     row.className = 'feature-row';
     row.textContent = feature;
     return row;
   }));
-  byId('feature-quote').hidden = !quote;
-  byId('feature-quote').textContent = quote || '';
+  renderEnding(features.querySelector('.feature-quote'), item?.ending);
 }
 
 function selectCountry(country) {
@@ -590,14 +601,13 @@ function selectCountry(country) {
   if (country) {
     const words = copy[language];
     const item = recommendations.get(country.tag);
-    card.classList.toggle('unlanded', !country.path);
     byId('country-name').textContent = localized(country, 'name');
     byId('government').textContent = localized(country, 'government');
     const subject = country.overlord;
     const overlord = subject && countriesByTag.get(subject.tag);
     byId('country-status').textContent = overlord
       ? words.subject(localized(overlord, 'name'), language === 'en' ? subject.en : subject.label)
-      : country.path ? words.independent : words.formable;
+      : words.independent;
     for (const key of ['capital', 'religion', 'culture']) {
       byId(key).textContent = localized(country, key) || words.unknown;
     }
@@ -608,9 +618,6 @@ function selectCountry(country) {
     const flag = byId('flag');
     flag.hidden = !country.flag;
     if (country.flag) flag.src = 'data/flags/' + country.tag + '.webp?v=shield';
-    const crest = byId('roster-crest');
-    crest.hidden = Boolean(country.flag || !item);
-    if (!crest.hidden) setBoardSprite(crest, item.slot);
     const recommended = Boolean(country.recommended);
     const testing = item?.status === 'beta' || country.recommended?.kind === 'testing';
     const recommendation = byId('recommendation');
@@ -619,10 +626,17 @@ function selectCountry(country) {
     recommendation.classList.toggle('is-unrecommended', !recommended);
     const icon = byId('recommendation-icon');
     icon.src = testing ? 'data/recommendations/warning.webp' : 'data/panel/' + (recommended ? 'yes' : 'no') + '.webp';
-    byId('recommendation-text').textContent = item?.sections && (language === 'zh' || testing)
+    byId('recommendation-text').textContent = item && language === 'zh'
       ? item.message : recommendationText(country.recommended, words);
     renderDiplomacy(country.diplomacy || []);
-    renderCountryGuide(item?.guide, countryBackgrounds?.[country.tag]);
+    renderCountryGuide(card, item, countryBackgrounds?.[country.tag]);
+
+    const mamluks = country.tag === 'FYM' && recommendations.get('MAM');
+    byId('jump-mamluks').hidden = mamlukCard.hidden = !mamluks;
+    if (mamluks) {
+      byId('mamluk-version').textContent = language === 'zh' ? mamluks.message : words.recommendation(mamluks.version);
+      renderCountryGuide(mamlukCard, mamluks);
+    }
     if (changed) card.querySelector('.card-scroll').scrollTop = 0;
   }
   setHover(null);
@@ -748,6 +762,11 @@ function bindSegments(track) {
 }
 
 function bind() {
+  byId('jump-mamluks').addEventListener('click', jumpToMamluks);
+  byId('jump-sahada').addEventListener('click', () => {
+    card.querySelector('.card-scroll').scrollTop = 0;
+    byId('jump-mamluks').focus({ preventScroll: true });
+  });
   options.disabled = false;
   options.querySelectorAll('.segments').forEach(bindSegments);
   canvas.addEventListener('wheel', (event) => {
@@ -831,6 +850,11 @@ async function start() {
       const country = countriesByTag.get(item.tag);
       if (country) {
         country.name = item.name;
+        const capital = roster.capitalNames?.[item.tag];
+        if (capital) {
+          country.capital = capital.zh;
+          country.en.capital = capital.en;
+        }
         country.recommended = item.status === 'beta' ? { kind: 'testing' } : { version: item.version };
       }
     }

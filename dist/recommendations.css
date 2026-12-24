@@ -1,6 +1,6 @@
 :root {
   --lobby-width: min(300px, 32dvh);
-  --board: url("data/recommendations/board.webp");
+  --board: url("data/recommendations/board.webp?v=2");
 }
 #open-roster {
   width: var(--lobby-width);
@@ -51,10 +51,20 @@
   aspect-ratio: 1337 / 958;
   background: var(--board) center / 100% 100%;
 }
-.roster-shield {
+.roster-slot {
   position: absolute;
   width: calc(100% * 72 / 1337);
   height: calc(100% * 90 / 958);
+  display: grid;
+}
+.roster-slot.shared { grid-template-columns: 1fr 1fr; grid-template-rows: 40% 40%; }
+.shared .roster-shield:first-child { grid-column: 1 / -1; }
+.shared .roster-shield:first-child::after {
+  content: "";
+  position: absolute;
+  inset: 80% 0 0;
+}
+.roster-shield {
   padding: 0;
   border: none;
   border-radius: 5px;
@@ -85,10 +95,12 @@
   box-shadow: 0 6px 18px #0009;
 }
 #roster-tip:has(.guide) { width: min(648px, 49vw); }
-#roster-tip header { display: flex; align-items: center; gap: 10px; min-width: 232px; }
+#roster-tip header { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; min-height: 66px; }
 #roster-tip .roster-crest { margin: 0; }
 #roster-tip strong { color: #ffca50; font: 20px/1.35 var(--game-zh); white-space: nowrap; }
-#roster-tip .pending { display: block; font-size: 17px; margin-top: 4px; }
+.member-title { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.member-title span { display: inline-flex; align-items: center; }
+.member-title img { width: 48px; height: 48px; }
 #roster-tip header > span { margin-left: auto; text-align: right; }
 #roster-tip header > span::before {
   content: "";
@@ -116,29 +128,60 @@
   font-weight: normal;
 }
 .guide h3::after { content: ""; flex: 1; border-top: 1px solid #856739; }
-.guide-info { border-top: 1px solid #846234; padding: .42em 0; }
-.guide-info span, .guide-flags span { color: #ffca50; }
-.guide .warning, .guide .warning span { color: #ff847c; }
-.guide-flags { display: flex; flex-wrap: wrap; column-gap: .55em; }
-.guide-flags span { display: inline-flex; align-items: center; gap: 4px; }
-.guide-flags span::before {
+.guide-info { display: grid; gap: 3px; }
+.guide-info > * { position: relative; padding-left: 20px; }
+.guide-info > ::before {
   content: "";
+  position: absolute;
+  left: 5px;
+  top: .51em;
+  width: 6px;
+  height: 6px;
+  background: #eab459;
+  transform: rotate(45deg);
+}
+.guide-info > .warning::before { background: currentColor; }
+.difficulty-row { display: flex; align-items: center; flex-wrap: wrap; row-gap: 4px; }
+.difficulty-bar {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  width: min(310px, 100%);
+  border-radius: 12px;
+  overflow: hidden;
+  font: 16px/24px var(--game-zh);
+  text-align: center;
+  background: #0d1014;
+}
+.difficulty-bar span { color: #bcb9b3; background: linear-gradient(#0d101487, #0d101487), var(--level); }
+.difficulty-bar span:first-child { --level: #216e60; border-radius: 12px 0 0 12px; }
+.difficulty-bar span:nth-child(2) { --level: #276385; }
+.difficulty-bar span:nth-child(3) { --level: #825c19; }
+.difficulty-bar span:nth-child(4) { --level: #a34d27; }
+.difficulty-bar span:last-child { --level: #923442; border-radius: 0 12px 12px 0; }
+.difficulty-bar .current { background: var(--level); box-shadow: inset 0 0 0 1.5px #ffe6a3; color: white; }
+.guide-labels, .guide-flag { color: #ffca50; }
+.guide .warning { color: #ff7770; }
+.guide-flags { display: flex; flex-wrap: wrap; column-gap: .55em; }
+.guide-flag { word-break: keep-all; overflow-wrap: anywhere; }
+.guide-flag::before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 4px;
   width: 20px;
   height: 16px;
   border: 1px solid #a78950;
-  background: url("data/recommendations/flags.webp") var(--flag-x) 0 / auto 16px no-repeat;
+  background: url("data/recommendations/flags.webp?v=2") var(--flag-x) 0 / auto 16px no-repeat;
 }
 .guide blockquote { margin: .65em 0 0; color: #ffdfa2; text-align: center; }
-.pending { color: var(--text); }
-#guide-overview {
+.country-card .guide {
+  display: grid;
+  gap: 6px;
   font: 17px/1.6 var(--game-zh);
   background: #0b172160;
   padding: 10px;
   border-bottom: 1px solid #c6d4d41c;
 }
-#guide-overview .guide-info { border: 0; padding: 0; }
-#guide-overview .guide-flags, #guide-overview p + p { margin-top: 5px; }
-.country-card.unlanded :is(.country-facts > div:not(:first-child), .ruler, #government) { display: none; }
 @media (max-height: 810px) {
   #roster-tip { font-size: 16px; line-height: 1.27; }
 }
@@ -159,20 +202,44 @@
   .roster-group { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; padding: 5px 0; }
   .roster-group + .roster-group { border-top: 3px ridge #a17d4b; }
   .roster-author { width: 100%; height: 90px; background-clip: content-box; padding: 0 calc(50% - 80px); background-origin: content-box; }
-  .roster-shield {
-    position: static;
+  .roster-slot {
+    position: relative;
+    left: auto !important;
+    top: auto !important;
     width: 72px;
     height: 90px;
+  }
+  .roster-slot.long-name { width: 100px; }
+  .roster-slot::before {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    left: calc(50% - 36px);
+    width: 72px;
+    height: 70px;
     background: var(--board) var(--sx) var(--sy) no-repeat;
   }
+  .roster-slot::after {
+    content: attr(data-label);
+    position: absolute;
+    pointer-events: none;
+    inset: auto 0 1px;
+    text-align: center;
+    font: 15px/18px var(--game-zh);
+  }
+  .roster-shield { z-index: 1; }
   #roster-tip:has(.guide) { width: min(510px, calc(100vw - 12px)); }
-  #roster-tip header { flex-wrap: wrap; }
 }
 @media (max-width: 840px) {
   .country-card.at-capital { right: 10px; top: auto; bottom: 10px; }
   .country-card.at-capital .card-scroll { max-height: calc(47dvh - 36px); }
 }
-@media (max-width: 620px), (max-height: 540px) {
+@media (max-width: 700px), (max-height: 540px) {
   :root { --lobby-width: 170px; }
   .map-controls { top: 10px; left: 10px; }
+}
+@media (max-width: 700px) and (min-height: 480px) {
+  /* Leave the three options and the roster button accessible above the dossier. */
+  .country-card .card-scroll { max-height: min(calc(75dvh - 20px), calc(100dvh - 290px)); }
+  .country-card.at-capital .card-scroll { max-height: min(calc(47dvh - 36px), calc(100dvh - 290px)); }
 }

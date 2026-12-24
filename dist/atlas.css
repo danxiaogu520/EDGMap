@@ -1,11 +1,11 @@
 @font-face {
   font-family: "EDG Panel Chinese";
-  src: url("data/panel/panel-zh.woff?v=roster") format("woff");
+  src: url("data/panel/panel-zh.woff?v=roster2") format("woff");
   font-display: swap;
 }
 @font-face {
   font-family: "EDG Panel English";
-  src: url("data/panel/panel-en.woff?v=roster") format("woff");
+  src: url("data/panel/panel-en.woff?v=roster2") format("woff");
   font-display: swap;
 }
 
@@ -156,6 +156,7 @@ button:focus-visible, canvas:focus-visible { outline: 2px solid var(--gold); out
 }
 .card-scroll {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 10px;
   max-height: calc(100dvh - 60px);
@@ -223,7 +224,16 @@ button:focus-visible, canvas:focus-visible { outline: 2px solid var(--gold); out
 .religion-value { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
 .religion-value img { width: 28px; height: 28px; object-fit: contain; flex: none; }
 .religion-value span { min-width: 0; }
-.ruler, .diplomacy, #country-features { display: grid; gap: 5px; }
+.ruler, .diplomacy, .country-features { display: grid; gap: 5px; }
+#mamluk-card {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 3px double #ac8e5e;
+}
+.dossier-jump { display: flex; gap: 6px; align-items: center; justify-content: center; }
+.dossier-jump img { width: 26px; height: 26px; }
 .dossier-bar {
   --bar-art: url("data/panel/dossier-section.webp");
   position: relative;
@@ -374,13 +384,13 @@ button:focus-visible, canvas:focus-visible { outline: 2px solid var(--gold); out
   background: #d1d8db08;
 }
 .diplomacy-row:nth-child(even), .feature-row:nth-child(even) { background: #09121730; }
-.feature-row, #feature-quote {
+.feature-row, .feature-quote {
   margin: 0;
   padding: 9px 10px;
   font: 17px/1.65 var(--game-zh);
   overflow-wrap: anywhere;
 }
-#feature-quote { color: #ffdfa2; text-align: center; }
+.feature-quote { color: #ffdfa2; text-align: center; }
 .relation-icon { width: 32px; height: 36px; object-fit: contain; }
 .relation-shields { display: flex; flex-wrap: wrap; gap: 4px; }
 .relation-shield { display: block; width: 36px; height: 36px; }
