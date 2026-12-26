@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="《归墟之门》1444 年开局国家地图">
   <title>归墟之门 · 世界图志</title>
-  <link rel="stylesheet" href="atlas.css?v=roster2">
-  <link rel="stylesheet" href="recommendations.css?v=roster2">
-  <script src="atlas.js?v=roster3" type="module"></script>
+  <link rel="stylesheet" href="atlas.css?v=roster4">
+  <link rel="stylesheet" href="recommendations.css?v=roster4">
+  <script src="atlas.js?v=roster4" type="module"></script>
 </head>
 <body>
   <main id="map-stage" class="stage" aria-label="国家政治地图">
@@ -42,6 +42,7 @@
       </fieldset>
       <button id="open-roster" type="button" aria-haspopup="dialog" aria-controls="roster" disabled>
         <img src="data/recommendations/lobby.webp?v=2" width="480" height="240" alt="查看推荐国列表">
+        <span lang="en" aria-hidden="true">Recommended Nations</span>
       </button>
     </div>
 
@@ -92,7 +93,7 @@
         </section>
         <section id="country-guide" aria-labelledby="guide-title" hidden>
           <h3 id="guide-title" class="dossier-bar dossier-section-heading" data-i18n="overview">国家概览</h3>
-          <div id="guide-overview" class="guide" lang="zh-CN"></div>
+          <div id="guide-overview" class="guide"></div>
         </section>
         <section id="country-background" aria-labelledby="background-title" hidden>
           <h3 id="background-title" class="dossier-bar dossier-section-heading" data-i18n="background">背景故事</h3>
@@ -103,8 +104,8 @@
         </section>
         <section id="country-features" class="country-features" aria-labelledby="features-title" hidden>
           <h3 id="features-title" class="dossier-bar dossier-section-heading" data-i18n="features">特色内容</h3>
-          <div id="feature-rows" class="feature-rows" lang="zh-CN"></div>
-          <blockquote id="feature-quote" class="feature-quote" lang="zh-CN" hidden></blockquote>
+          <div id="feature-rows" class="feature-rows"></div>
+          <blockquote id="feature-quote" class="feature-quote" hidden></blockquote>
         </section>
         <article id="mamluk-card" aria-labelledby="mamluk-name" tabindex="-1" hidden>
           <header class="country-hero">
@@ -116,16 +117,16 @@
           </div>
           <section>
             <h3 class="dossier-bar dossier-section-heading" data-i18n="overview">国家概览</h3>
-            <div class="guide" lang="zh-CN"></div>
+            <div class="guide"></div>
           </section>
           <section>
             <h3 class="dossier-bar dossier-section-heading" data-i18n="background">背景故事</h3>
-            <div class="background-body"><p lang="zh-CN"></p></div>
+            <div class="background-body"><p></p></div>
           </section>
           <section class="country-features">
             <h3 class="dossier-bar dossier-section-heading" data-i18n="features">特色内容</h3>
-            <div class="feature-rows" lang="zh-CN"></div>
-            <blockquote class="feature-quote" lang="zh-CN"></blockquote>
+            <div class="feature-rows"></div>
+            <blockquote class="feature-quote"></blockquote>
           </section>
           <button id="jump-sahada" type="button" class="game-button dossier-jump">
             <img src="data/flags/mini/FYM.webp" alt=""><span data-i18n="backSahada">返回萨哈达</span>
@@ -141,7 +142,7 @@
     <div id="roster-scroll">
       <div id="roster-board"></div>
     </div>
-    <div id="roster-tip" role="tooltip" lang="zh-CN" hidden></div>
+    <div id="roster-tip" role="tooltip" hidden></div>
   </dialog>
   <dialog id="background-dialog" class="background-dialog" aria-labelledby="reader-title">
     <div class="reader-window">

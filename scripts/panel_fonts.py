@@ -143,7 +143,8 @@ def panel_characters(data, atlas_text):
     texts = [atlas_text]
     for file in (data.parent / 'index.html', data.parent / 'atlas.js',
                  data / 'country-backgrounds.json', data / 'setting-chapters.json',
-                 data.parent / 'recommendations.js', data / 'recommendations/index.json'):
+                 data.parent / 'recommendations.js', data / 'recommendations/index.json',
+                 data / 'recommendations/en.json'):
         if file.is_file():
             texts.append(file.read_text(encoding='utf-8-sig'))
     return set(''.join(texts))

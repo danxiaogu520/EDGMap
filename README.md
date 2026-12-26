@@ -42,6 +42,8 @@ python scripts/import_recommendations.py
 
 默认读取当前用户文档目录下的 `Paradox Interactive/Europa Universalis IV/mod/EDG` 和本机 Steam 安装目录。可用 `--edg` 和 `--steamapps` 指定路径。脚本从 EDG 的 `source/recommended_nations.json` 导入文案，核对九行图板的盾徽位置和各国首都，更新 `dist/data/recommendations/`、马穆鲁克盾徽和面板字体。字体使用 Steam 创意工坊汉化模组 `2976470733`。
 
+英文推荐国文案单独保存在 `dist/data/recommendations/en.json`。更新译稿时，用英文版 `recommended_nations.json` 替换此文件，保留原有国家代码、组合成员和特殊提示中的旗帜标记。网页按国家代码匹配两版文案，中文导入脚本不会覆盖英文文件。英文列表从原图提取盾徽，单独显示英文国名。推荐国档案优先显示对应语言的推荐国故事，详细背景保留中文设定原文。
+
 那不勒斯诸国和麦西亚自治城市各有三个可独立点选的盾徽。组内共用介绍，点击时定位各自的首都。麦西亚三个自治城市的历史文件均将首都写为伦敦。导入时，若国家开局只有一个省份且设定首都在境外，使用该省份的城市坐标和名称。
 
 马穆鲁克没有开局领土，点击其盾徽会定位萨哈达首都，并跳到萨哈达下方的马穆鲁克档案。两份档案可通过按钮互相跳转，只有萨哈达显示开局数据。

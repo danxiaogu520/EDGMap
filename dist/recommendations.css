@@ -3,6 +3,7 @@
   --board: url("data/recommendations/board.webp?v=2");
 }
 #open-roster {
+  position: relative;
   width: var(--lobby-width);
   border: 0;
   padding: 0;
@@ -10,6 +11,19 @@
   filter: drop-shadow(0 3px 4px #0009);
 }
 #open-roster img { display: block; width: 100%; height: auto; }
+#open-roster span { display: none; }
+#open-roster:lang(en) span {
+  position: absolute;
+  inset: 79% 8% 1%;
+  display: grid;
+  place-items: center;
+  color: #ffdfa2;
+  font: min(21px, calc(var(--lobby-width) * .074))/1 var(--game-en);
+  background: linear-gradient(#74352b, #400f0f);
+  border: 1px solid #ad8446;
+  border-radius: 3px;
+  text-shadow: 1px 1px 2px #000;
+}
 #open-roster:hover { filter: brightness(1.16) drop-shadow(0 3px 4px #0009); }
 #open-roster:active { translate: 0 1px; }
 #roster {
@@ -41,20 +55,20 @@
 }
 #close-roster { position: absolute; right: 2.6%; top: clamp(10px, 2vw, 24px); }
 #roster-scroll {
+  margin: 0 3%;
+  border: 3px ridge #a17d4b;
+  border-top: 0;
+  background: #112330 url("data/panel/fabric.webp");
   overflow: hidden auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: #a78854 #1b2730;
 }
-#roster-board {
-  position: relative;
-  aspect-ratio: 1337 / 958;
-  background: var(--board) center / 100% 100%;
-}
+#roster-board { position: relative; }
 .roster-slot {
-  position: absolute;
-  width: calc(100% * 72 / 1337);
-  height: calc(100% * 90 / 958);
+  position: relative;
+  width: 72px;
+  height: 90px;
   display: grid;
 }
 .roster-slot.shared { grid-template-columns: 1fr 1fr; grid-template-rows: 40% 40%; }
@@ -65,6 +79,7 @@
   inset: 80% 0 0;
 }
 .roster-shield {
+  z-index: 1;
   padding: 0;
   border: none;
   border-radius: 5px;
@@ -91,13 +106,13 @@
   padding: 0 10px 5px;
   border: 12px solid transparent;
   border-image: url("data/recommendations/tooltip.webp") 24 fill / 24px;
-  font: 17px/1.32 var(--game-zh);
+  font: 17px/1.32 var(--panel-font);
   box-shadow: 0 6px 18px #0009;
 }
 #roster-tip:has(.guide) { width: min(648px, 49vw); }
 #roster-tip header { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; min-height: 66px; }
 #roster-tip .roster-crest { margin: 0; }
-#roster-tip strong { color: #ffca50; font: 20px/1.35 var(--game-zh); white-space: nowrap; }
+#roster-tip strong { color: #ffca50; font: 20px/1.35 var(--panel-font); }
 .member-title { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .member-title span { display: inline-flex; align-items: center; }
 .member-title img { width: 48px; height: 48px; }
@@ -127,7 +142,7 @@
   font-size: 1.1em;
   font-weight: normal;
 }
-.guide h3::after { content: ""; flex: 1; border-top: 1px solid #856739; }
+.guide h3::after { content: ""; flex: 1; margin-left: .4em; border-top: 1px solid #856739; }
 .guide-info { display: grid; gap: 3px; }
 .guide-info > * { position: relative; padding-left: 20px; }
 .guide-info > ::before {
@@ -142,17 +157,24 @@
 }
 .guide-info > .warning::before { background: currentColor; }
 .difficulty-row { display: flex; align-items: center; flex-wrap: wrap; row-gap: 4px; }
+.difficulty-row:lang(en) { column-gap: .5em; }
 .difficulty-bar {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   width: min(310px, 100%);
   border-radius: 12px;
   overflow: hidden;
-  font: 16px/24px var(--game-zh);
+  font: 16px/24px var(--panel-font);
   text-align: center;
   background: #0d1014;
 }
 .difficulty-bar span { color: #bcb9b3; background: linear-gradient(#0d101487, #0d101487), var(--level); }
+.difficulty-bar:lang(en) {
+  width: min(395px, 100%);
+  grid-template-columns: 1.3fr .78fr 1fr .78fr 1.3fr;
+  font-size: clamp(13px, 4vw, 16px);
+}
+.difficulty-bar:lang(en) span { display: grid; place-items: center; }
 .difficulty-bar span:first-child { --level: #216e60; border-radius: 12px 0 0 12px; }
 .difficulty-bar span:nth-child(2) { --level: #276385; }
 .difficulty-bar span:nth-child(3) { --level: #825c19; }
@@ -177,7 +199,7 @@
 .country-card .guide {
   display: grid;
   gap: 6px;
-  font: 17px/1.6 var(--game-zh);
+  font: 17px/1.6 var(--panel-font);
   background: #0b172160;
   padding: 10px;
   border-bottom: 1px solid #c6d4d41c;
@@ -192,43 +214,68 @@
     min-height: 70px;
     background-image: url("data/recommendations/banner.webp");
   }
-  #roster-scroll {
-    margin: 0 3% 0 3%;
-    border: 3px ridge #a17d4b;
-    border-top: 0;
-    background: #112330 url("data/panel/fabric.webp");
-  }
-  #roster-board { aspect-ratio: auto; background: none; }
-  .roster-group { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; padding: 5px 0; }
-  .roster-group + .roster-group { border-top: 3px ridge #a17d4b; }
-  .roster-author { width: 100%; height: 90px; background-clip: content-box; padding: 0 calc(50% - 80px); background-origin: content-box; }
-  .roster-slot {
-    position: relative;
-    left: auto !important;
-    top: auto !important;
-    width: 72px;
-    height: 90px;
-  }
   .roster-slot.long-name { width: 100px; }
-  .roster-slot::before {
-    content: "";
-    position: absolute;
-    pointer-events: none;
-    left: calc(50% - 36px);
-    width: 72px;
-    height: 70px;
-    background: var(--board) var(--sx) var(--sy) no-repeat;
-  }
-  .roster-slot::after {
-    content: attr(data-label);
-    position: absolute;
-    pointer-events: none;
-    inset: auto 0 1px;
-    text-align: center;
-    font: 15px/18px var(--game-zh);
-  }
-  .roster-shield { z-index: 1; }
   #roster-tip:has(.guide) { width: min(510px, calc(100vw - 12px)); }
+}
+/* Use individual shields for translated labels and for narrow screens. */
+.roster-group { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; padding: 5px 0; }
+.roster-group + .roster-group { border-top: 3px ridge #a17d4b; }
+.roster-author { width: 100%; height: 90px; background-clip: content-box; padding: 0 calc(50% - 80px); background-origin: content-box; }
+.roster-slot::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  left: calc(50% - 36px);
+  width: 72px;
+  height: 70px;
+  background: var(--board) var(--sx) var(--sy) no-repeat;
+}
+.roster-slot::after {
+  content: attr(data-label);
+  position: absolute;
+  pointer-events: none;
+  inset: auto 0 1px;
+  text-align: center;
+  font: 15px/18px var(--panel-font);
+}
+:lang(en):is(#roster-tip, .country-card .guide, .background-body, .feature-row, .feature-quote) {
+  font-size: 19px;
+  line-height: 1.4;
+}
+.roster-slot:lang(en) { width: 104px; height: 110px; }
+.roster-slot:lang(en)::before { mask-image: radial-gradient(ellipse closest-side, black 86%, transparent 100%); }
+.roster-slot.shared:lang(en)::before { mask-image: none; }
+.roster-slot:lang(en)::after { inset: 70px 0 auto; text-wrap: balance; font-size: 16px; }
+.roster-slot.shared:lang(en) { grid-template-rows: 36px 36px; }
+.shared:lang(en) .roster-shield:first-child::after { top: 72px; }
+.roster-author:lang(en) { position: relative; }
+.roster-author:lang(en)::after {
+  content: attr(data-label);
+  position: absolute;
+  inset: auto 0 3px;
+  margin: auto;
+  width: 125px;
+  background: linear-gradient(90deg, transparent, #581812 10% 90%, transparent);
+  text-align: center;
+  font: 16px/21px var(--panel-font);
+  color: #ffdfa2;
+}
+@media (min-width: 981px) {
+  /* Only the original Chinese board has labels baked into the artwork. */
+  #roster-scroll:lang(zh) { margin: 0; border: 0; background: none; }
+  #roster-board:lang(zh) { aspect-ratio: 1337 / 958; background: var(--board) center / 100% 100%; }
+  .roster-group:lang(zh) { display: contents; }
+  .roster-author:lang(zh), .roster-slot:lang(zh)::before, .roster-slot:lang(zh)::after { display: none; }
+  .roster-slot:lang(zh) {
+    position: absolute;
+    left: var(--left);
+    top: var(--top);
+    width: calc(100% * 72 / 1337);
+    height: calc(100% * 90 / 958);
+  }
+  #roster-board:lang(en) { display: grid; grid-template-columns: 1fr 1fr; }
+  .roster-group:lang(en):nth-child(-n+2) { grid-column: 1 / -1; }
+  .roster-group:lang(en):nth-child(2n+4) { border-left: 3px ridge #a17d4b; }
 }
 @media (max-width: 840px) {
   .country-card.at-capital { right: 10px; top: auto; bottom: 10px; }

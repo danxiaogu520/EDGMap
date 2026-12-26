@@ -1,4 +1,4 @@
-import { bindRoster, guideHeadings, recommendations, renderEnding, renderOverview, rosterLanguage } from './recommendations.js?v=roster3';
+import { bindRoster, guideFor, recommendations, renderEnding, renderOverview, rosterLanguage } from './recommendations.js?v=roster4';
 
 const byId = (id) => document.getElementById(id);
 const canvas = byId('map');
@@ -21,11 +21,11 @@ const copy = {
     card: '国家档案', close: '关闭国家档案', capital: '首都', religion: '国教', culture: '主流文化',
     ruler: '统治者', age: '年龄', adm: '行政能力', dip: '外交能力', mil: '军事能力',
     diplomacy: '外交', independent: '独立国家', unknown: '暂无资料', notRecommended: '非推荐国',
-    ...guideHeadings,
+    overview: '国家概览', background: '背景故事', features: '特色内容',
     detailedBackground: '详细背景', closeBackground: '关闭详细背景',
     loadingBackground: '正在翻阅设定…', backgroundError: '未能读取设定原文，请关闭窗口后重试。',
     recommendation: (version) => '于 ' + version + ' 版本加入推荐国',
-    publicTesting: '⚠公开测试中',
+    publicTesting: '公开测试中',
     mamluks: '马穆鲁克', viewMamluks: '查看马穆鲁克', backSahada: '返回萨哈达',
     recommendationTesting: (version) => '推荐国 · ' + version + ' 版开放测试',
     recommendationContent: (version) => '推荐国 · ' + version + ' 版有内容记录',
@@ -45,7 +45,7 @@ const copy = {
     detailedBackground: 'Detailed Background', closeBackground: 'Close detailed background',
     loadingBackground: 'Loading the setting guide…', backgroundError: 'Could not load the setting guide. Close this window and try again.',
     notRecommended: 'Not Recommended', recommendation: (version) => 'Recommended since ' + version,
-    publicTesting: '⚠ Public testing in progress',
+    publicTesting: 'Public testing in progress',
     mamluks: 'Mamluks', viewMamluks: 'View Mamluks', backSahada: 'Back to Sahada',
     recommendationTesting: (version) => 'Recommended · Testing opened in ' + version,
     recommendationContent: (version) => 'Recommended · Content noted in ' + version,
@@ -111,8 +111,7 @@ function updateLanguage() {
   const closeBackground = byId('close-background');
   closeBackground.setAttribute('aria-label', words.closeBackground);
   closeBackground.title = words.closeBackground;
-  rosterLanguage(language === 'en', item => item.tag === 'MAM'
-    ? words.mamluks : localized(countriesByTag.get(item.tag) || item, 'name'));
+  rosterLanguage(language, words);
   for (const node of document.querySelectorAll('[data-i18n]')) node.textContent = words[node.dataset.i18n];
   if (atlas) selectCountry(selected);
   else loadState.textContent = words.loading;
@@ -569,12 +568,12 @@ function renderCountryGuide(root, item, background) {
   overview.parentElement.hidden = !item;
   renderOverview(overview, item);
 
-  const english = language === 'en' && background?.en;
-  const introduction = english || item?.story || background?.zh;
+  const useSummary = language === 'en' && item?.lang !== 'en' && background?.en;
+  const introduction = useSummary || item?.story || background?.zh;
   const text = root.querySelector('.background-body p');
   text.closest('section').hidden = !introduction && !background?.chapter;
   text.hidden = !introduction;
-  text.lang = english ? 'en' : 'zh-CN';
+  text.lang = useSummary ? 'en' : item?.lang || 'zh-CN';
   text.textContent = introduction || '';
   const details = root.querySelector('#open-background');
   if (details) details.hidden = !background?.chapter;
@@ -600,7 +599,7 @@ function selectCountry(country) {
   card.hidden = !country;
   if (country) {
     const words = copy[language];
-    const item = recommendations.get(country.tag);
+    const item = guideFor(country.tag);
     byId('country-name').textContent = localized(country, 'name');
     byId('government').textContent = localized(country, 'government');
     const subject = country.overlord;
@@ -626,15 +625,14 @@ function selectCountry(country) {
     recommendation.classList.toggle('is-unrecommended', !recommended);
     const icon = byId('recommendation-icon');
     icon.src = testing ? 'data/recommendations/warning.webp' : 'data/panel/' + (recommended ? 'yes' : 'no') + '.webp';
-    byId('recommendation-text').textContent = item && language === 'zh'
-      ? item.message : recommendationText(country.recommended, words);
+    byId('recommendation-text').textContent = recommendationText(country.recommended, words);
     renderDiplomacy(country.diplomacy || []);
     renderCountryGuide(card, item, countryBackgrounds?.[country.tag]);
 
-    const mamluks = country.tag === 'FYM' && recommendations.get('MAM');
+    const mamluks = country.tag === 'FYM' && guideFor('MAM');
     byId('jump-mamluks').hidden = mamlukCard.hidden = !mamluks;
     if (mamluks) {
-      byId('mamluk-version').textContent = language === 'zh' ? mamluks.message : words.recommendation(mamluks.version);
+      byId('mamluk-version').textContent = words.recommendation(mamluks.version);
       renderCountryGuide(mamlukCard, mamluks);
     }
     if (changed) card.querySelector('.card-scroll').scrollTop = 0;
@@ -811,7 +809,7 @@ function bind() {
 }
 
 async function start() {
-  const [data, terrainImage, backgrounds, roster] = await Promise.all([
+  const [data, terrainImage, backgrounds, roster, englishRoster] = await Promise.all([
     fetch('data/atlas.json?v=1.314', { cache: 'no-cache' }).then((response) => {
       if (!response.ok) throw new Error('无法读取国家资料');
       return response.json();
@@ -831,6 +829,13 @@ async function start() {
       console.warn(error);
       return null;
     }),
+    fetch('data/recommendations/en.json', { cache: 'no-cache' }).then((response) => {
+      if (!response.ok) throw new Error('Could not load English recommendations');
+      return response.json();
+    }).catch((error) => {
+      console.warn(error);
+      return null;
+    }),
   ]);
   atlas = data;
   relief = terrainImage;
@@ -845,11 +850,12 @@ async function start() {
   }
   countriesByTag = new Map(atlas.countries.map((country) => [country.tag, country]));
   if (roster) {
-    bindRoster(roster, visitCapital);
+    bindRoster(roster, englishRoster, visitCapital);
     for (const item of recommendations.values()) {
       const country = countriesByTag.get(item.tag);
       if (country) {
         country.name = item.name;
+        if (item.en) country.en.name = item.en.name;
         const capital = roster.capitalNames?.[item.tag];
         if (capital) {
           country.capital = capital.zh;
